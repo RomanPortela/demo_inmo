@@ -9,7 +9,7 @@ export async function POST(req: Request) {
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
         );
 
-        console.log('Incoming WhatsApp webhook:', JSON.stringify(body, null, 2));
+        console.log('Incoming WhatsApp webhooka:', JSON.stringify(body, null, 2));
 
         // Check if it's a message from WhatsApp Cloud API
         if (body.object === 'whatsapp_business_account') {
@@ -88,13 +88,19 @@ export async function GET(req: Request) {
     const token = searchParams.get('hub.verify_token');
     const challenge = searchParams.get('hub.challenge');
 
-    if (mode && token) {
-        // Verify against environment variable
-        if (mode === 'subscribe' && token === process.env.WHATSAPP_VERIFY_TOKEN) {
-            console.log('Webhook verified!');
-            return new NextResponse(challenge, { status: 200 });
-        }
-        return new NextResponse('Forbidden', { status: 403 });
+    if (mode === 'subscribe' && token === process.env.WHATSAPP_VERIFY_TOKEN) {
+        console.log('Webhook verified!');
+        // Meta expects the challenge to be returned as plain text
+        return new Response(challenge, {
+            status: 200,
+            headers: { 'Content-Type': 'text/plain' }
+        });
     }
-    return new NextResponse('Bad Request', { status: 400 });
+
+    // Return 403 if token doesn't match
+    if (mode && token) {
+        return new Response('Forbidden', { status: 403 });
+    }
+
+    return new Response('Bad Request', { status: 400 });
 }
