@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 import { useState } from "react";
 import { LeadDialog } from "@/components/leads/LeadDialog";
+import { LeadTabs } from "@/components/leads/LeadTabs";
 import { toast } from "sonner";
 
 export default function LeadsPage() {
@@ -22,6 +23,7 @@ export default function LeadsPage() {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedLead, setSelectedLead] = useState<Lead | undefined>();
+    const [activeTab, setActiveTab] = useState<'prospecto' | 'propietario'>('prospecto');
 
     const onDragEnd = (result: DropResult) => {
         const { destination, source, draggableId } = result;
@@ -39,27 +41,33 @@ export default function LeadsPage() {
     };
 
     const getLeadsInColumn = (columnName: string) => {
-        return leads.filter((lead) => lead.status === columnName);
+        return leads.filter((lead) =>
+            lead.status === columnName &&
+            (lead.lead_type || 'prospecto') === activeTab
+        );
     };
 
     return (
         <DashboardLayout>
             <div className="flex flex-col h-full gap-4 overflow-hidden">
                 <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Pipeline de Leads</h1>
-                        <p className="text-muted-foreground">
-                            Gestiona tus prospectos inmobiliarios y sigue el progreso de ventas.
-                        </p>
+                    <div className="flex items-center gap-6">
+                        <div>
+                            <h1 className="text-3xl font-bold tracking-tight">Leads</h1>
+                            <p className="text-muted-foreground text-xs">
+                                Gestiona tus prospectos inmobiliarios y oferta.
+                            </p>
+                        </div>
+                        <LeadTabs activeTab={activeTab} onTabChange={setActiveTab} />
                     </div>
                     <div className="flex gap-2">
                         {isAdmin && (
-                            <Button variant="outline" size="sm">
+                            <Button variant="outline" size="sm" className="h-9 px-4">
                                 <Settings2 className="mr-2 h-4 w-4" />
-                                Configurar Columnas
+                                Configurar
                             </Button>
                         )}
-                        <Button size="sm" onClick={() => {
+                        <Button size="sm" className="h-9 px-4" onClick={() => {
                             setSelectedLead(undefined);
                             setIsDialogOpen(true);
                         }}>

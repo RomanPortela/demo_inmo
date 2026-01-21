@@ -19,14 +19,20 @@ export interface LeadColumn {
 
 export interface Lead {
     id: number;
+    lead_type: 'prospecto' | 'propietario';
     property_type: string;
     owner_first_name?: string;
     owner_last_name?: string;
+    full_name?: string;
     property_phone?: string;
     owner_phone?: string;
+    preferred_channel?: string;
+    language?: string;
+    current_city?: string;
     instagram?: string;
     location?: string;
     source?: string;
+    entry_date?: string;
     status: string; // Refers to LeadColumn.name
     notes?: string;
     next_follow_up?: string;
@@ -36,6 +42,147 @@ export interface Lead {
     has_control: boolean;
     created_at: string;
     updated_at: string;
+
+    // Prospecto (Demanda) fields
+    use_type?: boolean;
+    property_types?: string[];
+    interest_zones?: string[];
+    min_budget?: number;
+    max_budget?: number;
+    budget_currency?: string;
+    payment_method?: string; // Legacy, keeping for compatibility if needed, but using payment_methods now
+    payment_methods?: string[];
+    payment_notes?: string;
+    bedrooms?: string;
+    bathrooms?: string;
+    parkings?: string;
+    amenities?: string[];
+    credit_preapproved?: boolean;
+    bank?: string;
+    down_payment?: number;
+    target_date?: string;
+    urgency_reason?: string;
+    urgency_notes?: string;
+    visit_date?: string;
+    interest_level?: 'Alto' | 'Medio' | 'Bajo' | 'Exploratorio';
+    urgency_level?: 'Inmediata' | 'Corto plazo' | 'Mediano plazo' | 'Sin urgencia';
+    financial_status?: 'Confirmada' | 'Parcial' | 'No confirmada';
+    lead_status?: 'Calificado' | 'En seguimiento' | 'En negociación' | 'Frío';
+    closure_probability?: number;
+    sees_other_agencies?: boolean;
+    follow_up_channel?: string;
+    internal_note?: string;
+
+    // Propietario (Oferta) fields
+    address?: string;
+    area?: string;
+    m2_built?: number;
+    rooms?: string;
+    environments?: string;
+    expected_price?: number;
+    min_price_acceptable?: number;
+    price_currency?: string;
+    exclusivity?: boolean;
+    time_to_close?: string;
+    legal_free_of_charges?: boolean;
+    legal_deed_available?: boolean;
+    legal_mortgage_existing?: boolean;
+    legal_notes?: string;
+    motivation_reason?: string;
+    owner_urgency_level?: string;
+    commission_type?: 'percentage' | 'fixed';
+    commission_percentage_expected?: number;
+    commission_percentage_min?: number;
+    commission_fixed_expected?: number;
+    commission_fixed_min?: number;
+    commission_agreed?: number;
+    publish_date?: string;
+    attachment_urls?: string[];
+    extra_info?: string;
+
+    // Relations
+    properties?: Property[];
+    property_ids?: number[];
+}
+
+export type PropertyStatus = 'Disponible' | 'Reservada' | 'En negociación' | 'Vendida' | 'Alquilada' | 'Inactiva';
+export type PropertyVisibility = 'Activa para ventas' | 'Oculta';
+
+export interface Property {
+    id: number;
+    property_type: string;
+    operation_type: string;
+    internal_status: PropertyStatus;
+    internal_visibility: PropertyVisibility;
+
+    // Location
+    country?: string;
+    city?: string;
+    zone?: string;
+    address?: string;
+    floor_unit?: string;
+
+    // Features
+    bedrooms?: number;
+    environments?: number;
+    bathrooms?: number;
+    parkings?: number;
+    m2_built?: number;
+    m2_total?: number;
+    age?: number;
+    orientation?: string;
+    pets_allowed?: boolean;
+    furnished_status?: string;
+    heating_ac_type?: string;
+    amenities?: string[];
+    expenses?: number;
+
+    // Price
+    price?: number;
+    min_price_acceptable?: number;
+    currency?: string;
+    relevant_taxes?: string;
+
+    // Internal Info
+    internal_description?: string;
+    private_notes?: string;
+    agent_observations?: string;
+
+    // Multimedia
+    multimedia?: PropertyMultimedia[];
+
+    created_at: string;
+    updated_at: string;
+}
+
+export interface PropertyMultimedia {
+    id: number;
+    property_id: number;
+    url: string;
+    type: 'image' | 'video' | 'plan' | 'tour';
+    is_cover: boolean;
+    position: number;
+    created_at: string;
+}
+
+export interface LeadProperty {
+    lead_id: number;
+    property_id: number;
+    relation_type: 'propietario' | 'interesado' | 'visitado';
+    created_at: string;
+}
+
+export interface Visit {
+    id: number;
+    lead_id: number;
+    property_id: number;
+    scheduled_at: string;
+    notes?: string;
+    status: 'scheduled' | 'cancelled' | 'completed';
+    created_at: string;
+    // Expanded data
+    lead?: Lead;
+    property?: Property;
 }
 
 export interface Client {
@@ -145,4 +292,36 @@ export interface ContentItem {
     status: 'draft' | 'published' | 'scheduled';
     scheduled_at?: string;
     created_at: string;
+}
+
+// WhatsApp Integration (WAHA)
+export interface WhatsAppSession {
+    id: number;
+    session_id: string;
+    phone_number?: string;
+    status: 'connected' | 'disconnected' | 'pairing';
+    created_at: string;
+    updated_at: string;
+}
+
+export interface WhatsAppConversation {
+    id: number;
+    phone_number: string;
+    lead_id?: number;
+    last_message_at: string;
+    created_at: string;
+    updated_at: string;
+    // Relations
+    lead?: Lead;
+    messages?: WhatsAppMessage[];
+}
+
+export interface WhatsAppMessage {
+    id: number;
+    conversation_id: number;
+    direction: 'incoming' | 'outgoing';
+    message_type: 'text' | 'image' | 'file' | 'video';
+    content: string;
+    timestamp: string;
+    waha_message_id?: string;
 }

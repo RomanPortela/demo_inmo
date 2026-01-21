@@ -49,14 +49,22 @@ ON CONFLICT (name) DO NOTHING;
 -- TABLA DE LEADS
 CREATE TABLE leads (
   id SERIAL PRIMARY KEY,
+  lead_type TEXT DEFAULT 'prospecto', -- prospecto, propietario
   property_type TEXT NOT NULL,
   owner_first_name TEXT,
   owner_last_name TEXT,
+  full_name TEXT,
   property_phone TEXT,
   owner_phone TEXT,
+  preferred_channel TEXT,
+  language TEXT,
+  current_city TEXT,
   instagram TEXT,
   location TEXT,
   source TEXT,
+  campaign TEXT,
+  origin_property TEXT,
+  entry_date DATE DEFAULT CURRENT_DATE,
   status TEXT NOT NULL DEFAULT 'Pendientes de Contactar' REFERENCES lead_columns(name),
   notes TEXT,
   next_follow_up DATE,
@@ -65,7 +73,47 @@ CREATE TABLE leads (
   assigned_agent_id UUID REFERENCES profiles(user_id),
   has_control BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW()
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+
+  -- Prospecto (Demanda)
+  use_type TEXT,
+  property_types TEXT[],
+  interest_zones TEXT[],
+  min_budget DECIMAL(15,2),
+  max_budget DECIMAL(15,2),
+  bedrooms TEXT,
+  bathrooms TEXT,
+  parkings TEXT,
+  amenities TEXT[],
+  payment_method TEXT,
+  credit_preapproved BOOLEAN DEFAULT false,
+  bank TEXT,
+  down_payment DECIMAL(15,2),
+  urgency_level TEXT,
+  target_date DATE,
+  urgency_reason TEXT,
+  interest_level INT,
+  closure_probability INT,
+  sees_other_agencies BOOLEAN DEFAULT false,
+  follow_up_channel TEXT,
+  internal_note TEXT,
+
+  -- Propietario (Oferta)
+  address TEXT,
+  area TEXT,
+  m2_built DECIMAL(10,2),
+  expected_price DECIMAL(15,2),
+  min_price_acceptable DECIMAL(15,2),
+  exclusivity BOOLEAN DEFAULT false,
+  time_to_close TEXT,
+  legal_free_of_charges BOOLEAN DEFAULT false,
+  legal_deed_available BOOLEAN DEFAULT false,
+  legal_mortgage_existing BOOLEAN DEFAULT false,
+  motivation_reason TEXT,
+  owner_urgency_level TEXT,
+  commission_agreed DECIMAL(5,2),
+  publish_date DATE,
+  attachment_urls TEXT[]
 );
 
 -- TABLA DE CLIENTES

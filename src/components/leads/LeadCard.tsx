@@ -13,76 +13,90 @@ interface LeadCardProps {
 }
 
 export function LeadCard({ lead, onEdit }: LeadCardProps) {
-    const copyToClipboard = (text?: string) => {
-        if (!text) return;
-        navigator.clipboard.writeText(text);
-    };
-
-    const getFollowUpColor = (dateStr?: string) => {
-        if (!dateStr) return "text-muted-foreground";
+    const getFollowUpStatus = (dateStr?: string) => {
+        if (!dateStr) return { label: "Sin fecha", class: "bg-muted text-muted-foreground" };
         const date = new Date(dateStr);
         const today = new Date();
-        if (isBefore(date, today) && !isSameDay(date, today)) return "text-destructive font-bold";
-        if (isSameDay(date, today)) return "text-orange-500 font-bold";
-        return "text-primary";
+        if (isBefore(date, today) && !isSameDay(date, today)) return { label: "Atrasado", class: "bg-destructive/10 text-destructive border-destructive/20" };
+        if (isSameDay(date, today)) return { label: "Hoy", class: "bg-orange-500/10 text-orange-600 border-orange-200" };
+        return { label: format(date, "d MMM", { locale: es }), class: "bg-primary/5 text-primary border-primary/10" };
     };
+
+    const followUp = getFollowUpStatus(lead.next_follow_up);
+    const leadName = lead.full_name || (lead.owner_first_name || lead.owner_last_name ? `${lead.owner_first_name || ""} ${lead.owner_last_name || ""}` : "S/N");
 
     return (
         <Card
-            className="glass-card cursor-pointer border-l-4 border-l-primary group relative overflow-hidden"
+            className="group relative overflow-hidden glass-card border-none hover:ring-2 hover:ring-primary/20 transition-all duration-300 cursor-pointer"
             onClick={() => onEdit?.(lead)}
         >
-            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-sm font-bold truncate max-w-[160px] group-hover:text-primary transition-colors">
-                    {lead.property_type}
-                </CardTitle>
-                <Badge variant="secondary" className="text-[10px] px-2 h-5 bg-primary/10 text-primary border-none font-bold uppercase tracking-wider">
-                    {lead.source || "Sin origen"}
-                </Badge>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 space-y-4">
-                <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-foreground/90">
-                        <div className="h-6 w-6 rounded-full bg-accent flex items-center justify-center text-[10px]">
-                            {(lead.owner_first_name || 'U').substring(0, 1)}
+            <CardContent className="p-4 space-y-3">
+                {/* Header: Name and Status */}
+                <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                        <h3 className="font-bold text-sm text-foreground leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+                            {leadName}
+                        </h3>
+                        <div className="flex items-center gap-1.5">
+                            <Badge variant="outline" className="text-[9px] h-4 px-1.5 font-bold uppercase tracking-tighter bg-primary/5 text-primary-foreground/70 border-primary/10">
+                                {lead.lead_type === 'propietario'
+                                    ? (lead.expected_price ? 'Vende' : 'Alquila')
+                                    : (lead.max_budget ? 'Compra' : 'Busca')}
+                            </Badge>
+                            <span className="text-[10px] text-muted-foreground font-medium truncate max-w-[100px]">
+                                {lead.location || lead.area || "Sin zona"}
+                            </span>
                         </div>
-                        <span className="truncate">
-                            {lead.owner_first_name || lead.owner_last_name
-                                ? `${lead.owner_first_name || ""} ${lead.owner_last_name || ""}`
-                                : "Propietario no registrado"}
-                        </span>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                        <div className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-full border", followUp.class)}>
+                            {followUp.label}
+                        </div>
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-border/30">
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            copyToClipboard(lead.owner_phone || lead.property_phone);
-                        }}
-                        className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/70 transition-colors"
-                    >
-                        <Phone className="h-3 w-3" />
-                        {lead.owner_phone || lead.property_phone || "S/T"}
-                    </button>
+                {/* Body: Price/Budget and Property type */}
+                <div className="flex items-end justify-between border-t border-border/40 pt-2 shadow-[0_-1px_0_rgba(0,0,0,0.02)]">
+                    <div className="space-y-0.5">
+                        <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-widest">
+                            {lead.lead_type === 'propietario' ? 'Precio Esperado' : 'Presupuesto'}
+                        </p>
+                        <p className="font-black text-sm text-foreground tracking-tight">
+                            {lead.lead_type === 'propietario'
+                                ? `$${(lead.expected_price || 0).toLocaleString()}`
+                                : `$${(lead.max_budget || 0).toLocaleString()}`}
+                        </p>
+                    </div>
+                    <div className="flex flex-col items-end">
+                        <Badge variant="secondary" className="text-[10px] h-5 bg-card/80 border-none font-bold text-muted-foreground">
+                            {lead.property_type || "Propiedad"}
+                        </Badge>
+                    </div>
+                </div>
 
-                    {lead.next_follow_up && (
-                        <div className={cn(
-                            "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tight",
-                            isBefore(new Date(lead.next_follow_up), new Date()) && !isSameDay(new Date(lead.next_follow_up), new Date())
-                                ? "bg-destructive/10 text-destructive"
-                                : isSameDay(new Date(lead.next_follow_up), new Date())
-                                    ? "bg-orange-500/10 text-orange-600"
-                                    : "bg-green-500/10 text-green-600"
-                        )}>
-                            <Calendar className="h-3 w-3" />
-                            {format(new Date(lead.next_follow_up), "d MMM", { locale: es })}
+                {/* Footer: Agent and Source */}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center gap-2">
+                        <div className="flex -space-x-2">
+                            <div className="h-6 w-6 rounded-full ring-2 ring-background bg-primary/20 flex items-center justify-center text-[8px] font-bold text-primary overflow-hidden">
+                                <User className="h-3 w-3" />
+                            </div>
                         </div>
-                    )}
+                        <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">
+                            {lead.source || "Web"}
+                        </span>
+                    </div>
+
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full hover:bg-primary/10 hover:text-primary">
+                            <Phone className="h-3 w-3" />
+                        </Button>
+                    </div>
                 </div>
             </CardContent>
-            {/* Hover effect highlight */}
-            <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+
+            {/* Background Accent */}
+            <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:bg-primary/10 transition-colors" />
         </Card>
     );
 }

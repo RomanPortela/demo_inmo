@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { type Lead, type LeadColumn, type Client, type Task, type Subtask, type Opportunity, type Profile, type TrackingDefinition, type TrackingDaily, type TrackingFunnelSnapshot, type ContentItem, type WhatsAppChat, type WhatsAppMessage } from '@/types';
+import { type Lead, type LeadColumn, type Client, type Task, type Subtask, type Opportunity, type Profile, type TrackingDefinition, type TrackingDaily, type TrackingFunnelSnapshot, type ContentItem, type WhatsAppChat, type WhatsAppMessage, type Property, type PropertyMultimedia, type LeadProperty, type Visit, type WhatsAppSession, type WhatsAppConversation } from '@/types';
 
 // LEADS QUERIES & MUTATIONS
 export function useLeads() {
@@ -63,6 +63,27 @@ export function useCreateLead() {
             const { data, error } = await supabase
                 .from('leads')
                 .insert(lead)
+                .select()
+                .single();
+            if (error) throw error;
+            return data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['leads'] });
+        },
+    });
+}
+
+export function useUpdateLead() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ id, ...lead }: Partial<Lead> & { id: number }) => {
+            const { data, error } = await supabase
+                .from('leads')
+                .update(lead)
+                .eq('id', id)
                 .select()
                 .single();
             if (error) throw error;
@@ -612,6 +633,293 @@ export function useSendMessage() {
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: ['whatsapp_messages', variables.chatId] });
             queryClient.invalidateQueries({ queryKey: ['whatsapp_chats'] });
+        },
+    });
+}
+
+// PROPERTIES QUERIES & MUTATIONS
+export function useProperties() {
+    const supabase = createClient();
+    return useQuery({
+        queryKey: ['properties'],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from('properties')
+                .select(`
+                    *,
+                    multimedia (*)
+                `)
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            return data as Property[];
+        },
+    });
+}
+
+export function useProperty(id: number) {
+    const supabase = createClient();
+    return useQuery({
+        queryKey: ['property', id],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from('properties')
+                .select(`
+                    *,
+                    multimedia (*)
+                `)
+                .eq('id', id)
+                .single();
+            if (error) throw error;
+            return data as Property;
+        },
+        enabled: !!id,
+    });
+}
+
+export function useCreateProperty() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (property: Partial<Property>) => {
+            const { data, error } = await supabase
+                .from('properties')
+                .insert([property])
+                .select()
+                .single();
+            if (error) throw error;
+            return data as Property;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['properties'] });
+        },
+    });
+}
+
+export function useUpdateProperty() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ id, ...property }: Partial<Property> & { id: number }) => {
+            const { data, error } = await supabase
+                .from('properties')
+                .update(property)
+                .eq('id', id)
+                .select()
+                .single();
+            if (error) throw error;
+            return data as Property;
+        },
+        onSuccess: (data) => {
+            queryClient.invalidateQueries({ queryKey: ['properties'] });
+            queryClient.invalidateQueries({ queryKey: ['property', data.id] });
+        },
+    });
+}
+
+export function useDeleteProperty() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (id: number) => {
+            const { error } = await supabase
+                .from('properties')
+                .delete()
+                .eq('id', id);
+            if (error) throw error;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['properties'] });
+        },
+    });
+}
+
+// LEAD-PROPERTY RELATIONS
+export function useLinkPropertyToLead() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (relation: Partial<LeadProperty>) => {
+            const { data, error } = await supabase
+                .from('lead_properties')
+                .insert([relation])
+                .select();
+            if (error) throw error;
+            return data;
+        },
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['leads'] });
+            queryClient.invalidateQueries({ queryKey: ['properties'] });
+        },
+    });
+}
+
+// VISITS QUERIES & MUTATIONS
+export function useVisits(leadId?: number, propertyId?: number) {
+    const supabase = createClient();
+    return useQuery({
+        queryKey: ['visits', { leadId, propertyId }],
+        queryFn: async () => {
+            let query = supabase.from('visits').select(`
+                *,
+                lead:leads(*),
+                property:properties(*)
+            `);
+
+            if (leadId) query = query.eq('lead_id', leadId);
+            if (propertyId) query = query.eq('property_id', propertyId);
+
+            const { data, error } = await query.order('scheduled_at', { ascending: false });
+            if (error) throw error;
+            return data as Visit[];
+        },
+    });
+}
+
+export function useCreateVisit() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (visit: Partial<Visit>) => {
+            const { data, error } = await supabase
+                .from('visits')
+                .insert([visit])
+                .select()
+                .single();
+            if (error) throw error;
+            return data as Visit;
+        },
+        onSuccess: (data) => {
+            queryClient.invalidateQueries({ queryKey: ['visits'] });
+            queryClient.invalidateQueries({ queryKey: ['leads'] });
+            queryClient.invalidateQueries({ queryKey: ['property', data.property_id] });
+        },
+    });
+}
+
+export function useUpdateVisit() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ id, ...visit }: Partial<Visit> & { id: number }) => {
+            const { data, error } = await supabase
+                .from('visits')
+                .update(visit)
+                .eq('id', id)
+                .select()
+                .single();
+            if (error) throw error;
+            return data as Visit;
+        },
+        onSuccess: (data) => {
+            queryClient.invalidateQueries({ queryKey: ['visits'] });
+            queryClient.invalidateQueries({ queryKey: ['leads'] });
+            queryClient.invalidateQueries({ queryKey: ['property', data.property_id] });
+        },
+    });
+}
+
+// WHATSAPP (WAHA) QUERIES & MUTATIONS
+export function useWhatsAppSessions() {
+    const supabase = createClient();
+    return useQuery({
+        queryKey: ['whatsapp_sessions'],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from('whatsapp_sessions')
+                .select('*')
+                .order('updated_at', { ascending: false });
+            if (error) throw error;
+            return data as WhatsAppSession[];
+        },
+    });
+}
+
+export function useWhatsAppSessionState() {
+    return useQuery({
+        queryKey: ['whatsapp_session_state'],
+        queryFn: async () => {
+            const response = await fetch('/api/whatsapp/session');
+            if (!response.ok) throw new Error('Failed to fetch session state');
+            return response.json() as Promise<{ status: string; qr?: string; session: string }>;
+        },
+        refetchInterval: (data) => (data?.state.data?.status === 'CONNECTED' ? 30000 : 5000), // Poll every 5s if not connected
+    });
+}
+
+export function useWhatsAppConversations() {
+    const supabase = createClient();
+    return useQuery({
+        queryKey: ['whatsapp_conversations'],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from('whatsapp_conversations')
+                .select('*, lead:leads(*)')
+                .order('last_message_at', { ascending: false });
+            if (error) throw error;
+            return data as WhatsAppConversation[];
+        },
+    });
+}
+
+export function useWhatsAppMessagesExtended(conversationId?: number) {
+    const supabase = createClient();
+    return useQuery({
+        queryKey: ['whatsapp_messages_ext', conversationId],
+        queryFn: async () => {
+            if (!conversationId) return [];
+            const { data, error } = await supabase
+                .from('whatsapp_messages')
+                .select('*')
+                .eq('conversation_id', conversationId)
+                .order('timestamp', { ascending: true });
+            if (error) throw error;
+            return data as WhatsAppMessage[];
+        },
+        enabled: !!conversationId,
+    });
+}
+
+export function useCreateWhatsAppConversation() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (conv: Partial<WhatsAppConversation>) => {
+            const { data, error } = await supabase
+                .from('whatsapp_conversations')
+                .insert([conv])
+                .select()
+                .single();
+            if (error) throw error;
+            return data as WhatsAppConversation;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['whatsapp_conversations'] });
+        },
+    });
+}
+
+export function useCreateWhatsAppMessage() {
+    const supabase = createClient();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (msg: Partial<WhatsAppMessage>) => {
+            const { data, error } = await supabase
+                .from('whatsapp_messages')
+                .insert([msg])
+                .select()
+                .single();
+            if (error) throw error;
+            return data as WhatsAppMessage;
+        },
+        onSuccess: (data) => {
+            queryClient.invalidateQueries({ queryKey: ['whatsapp_messages_ext', data.conversation_id] });
+            queryClient.invalidateQueries({ queryKey: ['whatsapp_conversations'] });
         },
     });
 }

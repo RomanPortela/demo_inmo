@@ -14,6 +14,7 @@ import {
     Lightbulb,
     ChevronLeft,
     ChevronRight,
+    Home,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -31,6 +32,7 @@ interface NavItem {
 const navItems: NavItem[] = [
     { title: 'Dashboard', href: '/', icon: LayoutDashboard, roles: ['ADMIN', 'CAPTADOR', 'AGENTE'] },
     { title: 'Leads', href: '/leads', icon: Users, roles: ['ADMIN', 'AGENTE', 'CAPTADOR'] },
+    { title: 'Propiedades', href: '/properties', icon: Home, roles: ['ADMIN', 'AGENTE', 'CAPTADOR'] },
     { title: 'Oportunidades', href: '/opportunities', icon: Lightbulb, roles: ['ADMIN', 'CAPTADOR', 'AGENTE'] },
     { title: 'Clientes', href: '/clients', icon: UserCircle, roles: ['ADMIN', 'AGENTE'] },
     { title: 'Tareas', href: '/tasks', icon: CheckSquare, roles: ['ADMIN', 'CAPTADOR', 'AGENTE'] },

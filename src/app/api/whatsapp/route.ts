@@ -9,7 +9,7 @@ export async function POST(req: Request) {
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
         );
 
-        console.log('Incoming WhatsApp webhooka:', JSON.stringify(body, null, 2));
+        console.log('Incoming WhatsApp webhook:', JSON.stringify(body, null, 2));
 
         // Check if it's a message from WhatsApp Cloud API
         if (body.object === 'whatsapp_business_account') {
